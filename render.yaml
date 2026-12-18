@@ -1,0 +1,186 @@
+# Render Blueprint for Veyra.
+#
+# This file is the single place where the Render services are described. Change a
+# service here, push, and Render applies it on the next Blueprint sync.
+#
+# The code lives in HomekidChud/VeyraServer; this repo only carries the deployment
+# definition and the instructions around it. See docs/CHANGING-SERVICES.md.
+#
+# Validate before pushing:  render blueprints validate render.yaml
+# Veyra 8.22.11 (mirrored from VeyraServer/render.yaml)
+services:
+  - type: web
+    name: VeyraServer
+    # The code is built from the VeyraServer repo, not from this one.
+    repo: https://github.com/HomekidChud/VeyraServer
+    branch: main
+    runtime: docker
+    dockerfilePath: ./Dockerfile.browser
+    dockerContext: .
+    # 2c-4g is 2 CPU / 4 GB RAM (legacy plan name: pro). See docs/CHANGING-SERVICES.md
+    # for the full plan table. Veyra also reads the real instance size from cgroups.
+    plan: 2c-4g
+    healthCheckPath: /health
+    envVars:
+      # ---------- Veyra Access Gate (8.21.0) ----------
+      # The whole service is invite-only: everyone else sees the waitlist screen.
+      # Entry is via rotating invite links (/gate/<token>) or waitlist access keys.
+      # Never hand one visitor's rendered page to another: a shared copy can
+      # carry the last person's consent state or a half-finished sign-in.
+      - key: VIEW_SHARED_GUESTS
+        value: "false"
+      # Pages are read fresh on every view, never from a cache.
+      - key: VIEW_CACHE_ENABLED
+        value: "false"
+      - key: CACHE_TTL_MS
+        value: "0"
+      # A sleeping instance is a 30-50 s first page. The CI keep-warm cron runs
+      # every few hours on a free plan, so point VEYRA_WARM_URL on an always-on
+      # deployment (the browser lane, a Fly machine) at this service and it will
+      # ping /health every four minutes. Leave unset on this service itself.
+      - key: VEYRA_WARM_URL
+        sync: false
+      - key: GATE_ENABLED
+        value: "true"
+      # How often the invite link rotates to a fresh random string.
+      - key: GATE_ROTATE_MS
+        value: "600000"
+      # How long previously shared links keep working after a rotation.
+      - key: GATE_GRACE_MS
+        value: "1200000"
+      # How long an unlocked device stays unlocked.
+      - key: GATE_SESSION_TTL_MS
+        value: "2592000000"
+      - key: GATE_WAITLIST_OPEN
+        value: "true"
+      # Owner's personal never-rotating entry tokens (comma separated). Set in dashboard.
+      - key: GATE_OWNER_TOKENS
+        sync: false
+      # ---------- Remote Chromium (8.21.0) ----------
+      # Run the browser lane on an external Chromium provider instead of this
+      # server: BROWSER_BACKEND=remote + BROWSER_BACKEND_URL=wss://... CDP
+      # endpoint (Browserless, Browserbase, Steel, or your own Chrome host).
+      # Dramatically faster and frees Render CPU/RAM for the proxy lane.
+      - key: BROWSER_BACKEND
+        value: "local"
+      - key: BROWSER_BACKEND_URL
+        sync: false
+      - key: BROWSER_BACKEND_CONNECT_TIMEOUT_MS
+        value: "30000"
+      # Remote caps: with the browser off-server the plan limits no longer bind.
+      - key: MAX_BROWSER_SESSIONS
+        value: "4"
+      - key: MAX_BROWSER_CONTEXTS
+        value: "8"
+      # ---------- Search: 6 providers fan out in parallel, up to 100 results ----------
+      - key: VEYRA_FRONTEND_URL
+        value: https://homekidchud.github.io/VeyraBrowser/
+      - key: PLATFORM_URL
+        value: https://homekidchud.github.io/VeyraBrowser/dev/platform
+      # Configure these secrets in the Render dashboard, never in Git.
+      - key: RESEND_API_KEY
+        sync: false
+      - key: PLATFORM_EMAIL_FROM
+        sync: false
+      - key: PLATFORM_EARLY_ACCESS_URL
+        sync: false
+      - key: FRONTEND_ORIGIN
+        # GitHub Pages (all desktop/mobile browsers) and the packaged Android WebView.
+        value: "https://homekidchud.github.io,https://localhost"
+      - key: NODE_VERSION
+        value: "20"
+      # Chromium is an explicit opt-in; normal acquisition is direct HTTP/search-first.
+      - key: BROWSER_ENABLED
+        value: "true"
+      - key: VEYRA_CHROMIUM_ENABLED
+        value: "true"
+      - key: YT_FAST_PROXY_ONLY
+        value: "false"
+      # YouTube's speculative asset graph can starve foreground mobile loads.
+      - key: YT_WARM_RESOURCES
+        value: "false"
+      - key: YT_DOCUMENT_CACHE
+        value: "true"
+      - key: YT_SKIP_STATIC_JS_REWRITE
+        value: "true"
+      # 8.28.22: sending 302s for YouTube's CDN bundles is blocked by the
+      # cross-origin iframe in the fast proxy, which leaves the page on its
+      # skeleton and never upgrades polymer custom elements. Serve them
+      # through the proxy so they load in-frame.
+      - key: YT_DIRECT_STATIC_ASSETS
+        value: "false"
+      - key: YT_MAX_HEIGHT
+        value: "360"
+      # Keep the fixed session limit disabled by default. Sessions are still
+      # bounded by the inactivity and hard-age safety policies.
+      - key: SESSION_TIME_LIMIT_MS
+        value: "0"
+      # Keep in sync with `plan:` above (npm run config -- plan <name> does both).
+      # "auto" also works: Veyra detects the instance's RAM/CPU from cgroups.
+      - key: VEYRA_ENV
+        value: production
+      # Secrets — set these in the Render dashboard, never in git:
+      - key: VEYRA_AUTH_SECRET
+        sync: false
+      - key: VEYRA_SIGNUP_KEY
+        sync: false
+      # VEYRA_ADMIN_TOKEN, VPN_PROFILES_JSON, VPN_WIREGUARD_CONFIG_B64
+      # Optional durable MongoDB persistence/cache. Set MONGODB_URI in Render.
+      - key: MONGODB_URI
+        sync: false
+      # 8.16: Veyra Shield level (low | medium | high | under_attack).
+      - key: SHIELD_LEVEL
+        value: medium
+      # 8.17.2: web search is API-first so normal results do not depend on
+      # search-engine HTML pages that may challenge a cloud IP.
+      - key: BRAVE_SEARCH_API_KEY
+        sync: false
+      - key: BING_SEARCH_API_KEY
+        sync: false
+      - key: GOOGLE_SEARCH_API_KEY
+        sync: false
+      - key: GOOGLE_SEARCH_CX
+        sync: false
+      - key: WEB_SEARCH_ORDER
+        value: searxng,brave,bing,duckduckgo,google,mojeek,ecosia,yahoo,startpage
+      - key: WEB_SEARCH_MAX_PROVIDERS
+        value: "6"
+      - key: WEB_SEARCH_CONCURRENCY
+        value: "6"
+      - key: WEB_SEARCH_EARLY_RESULT_THRESHOLD
+        value: "40"
+      - key: MONGODB_DB
+        value: veyra
+      - key: MONGODB_MAX_POOL_SIZE
+        value: "2"
+      - key: MONGODB_SHARED_CACHE
+        value: "true"
+      # Safe warm-up cap: media is never downloaded by the warm phase.
+      - key: PROXY_WARM_MAX_BINARY_BYTES
+        value: "786432"
+      # 8.17.2 browser stability guardrails (keep browser/crawler contention bounded).
+      - key: CRAWLER_PAGE_HARD_MS
+        value: "5000"
+      - key: PROXY_WARM_HARD_MS
+        value: "3500"
+      - key: BROWSER_NAVIGATION_TIMEOUT_MS
+        value: "15000"
+      - key: BROWSER_PAGE_TIMEOUT_MS
+        value: "10000"
+      # Declared once. The source file repeated this key (8, then 1); Render rejects
+      # duplicate keys, so the value that actually took effect is kept.
+      - key: MAX_BROWSER_PAGES
+        value: "1"
+      # Optional model access is supplied in the Render dashboard; the official
+      # OpenAI API base is used automatically unless OPENAI_API_BASE is set.
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: BROWSER_MAX_ACTIVE_FETCHES
+        value: "4"
+      - key: MONGODB_CACHE_BODY_MAX_BYTES
+        value: "786432"
+      # Let users complete site-owned security checks in the real Chromium fallback.
+      - key: CHALLENGE_AUTO_HANDOFF
+        value: "true"
+      - key: BROWSER_EVICT_MIN_IDLE_MS
+        value: "15000"
