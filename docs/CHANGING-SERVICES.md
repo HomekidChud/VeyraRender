@@ -126,7 +126,7 @@ If you genuinely want a rename: add the new block alongside the old, deploy, mov
 
 `type` and `region` are fixed when a service is created. To move the service to another region, or turn a web service into a worker, define a new service, cut over, then retire the old one.
 
-Almost everything else — plan, image, Dockerfile path, health check, environment, scaling — is editable in place.
+Almost everything else — plan, Dockerfile path, health check, environment, scaling — is editable in place.
 
 ## Attaching a persistent disk
 

@@ -1,6 +1,6 @@
 # Running your own private Veyra
 
-If the hosted servers are down, or you would rather nothing left from an address Veyra owns, you can run Veyra yourself. The server runs on your machine and a relay carries the browsing from your own connection, so the sites you visit see you and not a hosted instance.
+If the hosted servers are down, or you would rather nothing leave from an address Veyra owns, you can run Veyra yourself. The server runs on your machine and a relay carries the browsing from your own connection, so the sites you visit see you and not a hosted instance.
 
 This is the same relay that rescues a blocked page on the hosted service, used as the only way out rather than as a rescue.
 

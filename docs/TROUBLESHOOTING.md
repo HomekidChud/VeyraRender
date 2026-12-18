@@ -8,7 +8,7 @@ If Veyra is down and you need it now rather than diagnosed, you do not have to w
 
 `render blueprints validate render.yaml` names the file and line. The usual causes:
 
-- **A duplicate key.** The same `- key:` twice in one `envVars` list. This repo's file had exactly that (`MAX_BROWSER_PAGES` at 8 and later at 1) and it was collapsed to one entry. Render rejects duplicates.
+- **A duplicate key.** The same `- key:` twice in one `envVars` list. This repo's file had exactly that (`MAX_BROWSER_PAGES` at 8 and later at 1) and it was collapsed to one entry. Duplicate keys are invalid YAML, and a Blueprint carrying them fails before Render reads it.
 - **A branch that does not exist.** Validation resolves `branch:` against the repo, so a typo fails immediately.
 - **A plan Render no longer recognises.** Check the ID against [Render's compute plans](https://render.com/docs/compute-plans) — legacy names like `pro` still work, invented ones do not.
 - **A resource declared twice.** The same `name` in two blocks, or in two Blueprints.
@@ -17,7 +17,7 @@ If Veyra is down and you need it now rather than diagnosed, you do not have to w
 
 - Confirm `dockerfilePath` still points at a file that exists in the code repo. `./Dockerfile.browser` is the Chromium image; `./Dockerfile` is the lean one.
 - The Playwright base image is large. A build that dies partway is often the image pull or the `npm ci` step running out of build memory, not a code error — the log says which layer failed.
-- Builds run in Render's builders, not on your plan, so a plan change will not fix a failing build.
+- A plan change is not a build fix. The image is built before the service starts, so look at the failing layer first.
 
 ## The health check never passes
 
