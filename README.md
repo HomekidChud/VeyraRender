@@ -11,6 +11,7 @@ This repo carries **no application code**. It describes how `HomekidChud/VeyraSe
 | `render.yaml` | The Render Blueprint: one Docker web service running `VeyraServer` from `Dockerfile.browser`, health-checked at `/health`, with every environment variable Veyra expects. |
 | `docs/SETUP.md` | First-time setup: connect the repo, deploy the Blueprint, fill in the secrets, verify the service is healthy. |
 | `docs/CHANGING-SERVICES.md` | The everyday guide: change the plan, change a variable, add or remove a service, rename one, move to a persistent disk. |
+| `docs/PRIVATE-RELAY.md` | What to do when the hosted servers are down: run your own relay-only Veyra, with browsing leaving from your own connection. |
 | `docs/TROUBLESHOOTING.md` | Deploy failures, failed health checks, sleeping instances, out-of-memory, vanishing data. |
 | `env.example` | The values that must be entered in the Render dashboard rather than committed to git. |
 

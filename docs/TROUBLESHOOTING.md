@@ -2,6 +2,8 @@
 
 Start with the deploy log and the service's **Events** tab. Most of what follows is visible in one of the two.
 
+If Veyra is down and you need it now rather than diagnosed, you do not have to wait: [PRIVATE-RELAY.md](PRIVATE-RELAY.md) walks through running your own relay-only Veyra locally.
+
 ## The Blueprint will not deploy
 
 `render blueprints validate render.yaml` names the file and line. The usual causes:
